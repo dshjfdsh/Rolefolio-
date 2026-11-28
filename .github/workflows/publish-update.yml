@@ -1,0 +1,26 @@
+name: Publish verified Windows update
+on:
+  push:
+    branches: [release-upload-v1.0.8]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh release download v1.0.7 -p 'Rolefolio-Windows-x64.zip*' -D /tmp/previous
+          (cd /tmp/previous && sha256sum -c Rolefolio-Windows-x64.zip.sha256)
+          unzip -q /tmp/previous/Rolefolio-Windows-x64.zip
+          test -f Rolefolio/Rolefolio.exe
+          rm -rf Rolefolio/resources/app/.next
+          unzip -oq overlay.zip
+          test -f Rolefolio/resources/app/.next/server/app/api/update/route.js
+          zip -qr Rolefolio-Windows-x64.zip Rolefolio
+          sha256sum Rolefolio-Windows-x64.zip > Rolefolio-Windows-x64.zip.sha256
+          gh release view v1.0.8 >/dev/null || gh release create v1.0.8 --verify-tag --draft --title "Rolefolio v1.0.8 · 多行业示例与托盘运行" --notes-file scripts/windows/使用说明.txt
+          gh release upload v1.0.8 Rolefolio-Windows-x64.zip Rolefolio-Windows-x64.zip.sha256 --clobber
+          gh release edit v1.0.8 --draft=false --latest
