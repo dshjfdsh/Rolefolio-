@@ -35,15 +35,14 @@ jobs:
           Copy-Item -Path scripts/windows/launcher.mjs, LICENSE -Destination $dest
           Copy-Item -Path scripts/windows/使用说明.txt -Destination $root
           $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-          & $compiler /nologo /target:exe /platform:x64 "/out:$root\Rolefolio.exe" (Resolve-Path scripts/windows/Launcher.cs).Path
+          & $compiler /nologo /target:winexe /platform:x64 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$root\Rolefolio.exe" (Resolve-Path scripts/windows/Launcher.cs).Path
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $zip = 'Rolefolio-Windows-x64.zip'
           tar.exe -a -cf $zip Rolefolio
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive $zip "$env:RUNNER_TEMP/rolefolio-smoke"
           $extracted = "$env:RUNNER_TEMP/rolefolio-smoke/Rolefolio"
-          & "$extracted/Rolefolio.exe" --check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Start-Process -FilePath "$extracted/Rolefolio.exe" -ArgumentList '--check' -Wait -PassThru | ForEach-Object { if ($_.ExitCode -ne 0) { throw "Smoke check failed: $($_.ExitCode)" } }
           (Get-FileHash $zip -Algorithm SHA256).Hash + "  $zip" | Set-Content "$zip.sha256" -Encoding ascii
       - name: Publish GitHub Release
         shell: pwsh

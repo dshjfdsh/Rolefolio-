@@ -6,7 +6,7 @@
 
 ## Windows 免安装版
 
-从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。使用期间保留启动窗口。侧栏的「检查更新」会查询 GitHub 最新发布。更新时解压新包，关闭旧版启动窗口，再运行新版。
+从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。启动后在系统托盘运行，可右键退出。侧栏的「检查更新」会查询 GitHub 最新发布。更新时解压新包，从系统托盘退出旧版，再运行新版。
 
 ## 源码快速启动
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-打开 [本地工作台](http://127.0.0.1:3000)。首次进入时会看到九类计算机方向的示例经历。手动编辑、创建版本和导出 PDF 均可直接使用。点击首页的「制作第一份简历」，填写岗位即可用示例数据进入 A4 预览。
+打开 [本地工作台](http://127.0.0.1:3000)。首次打开可在经历库选择行业示例，或直接录入自己的经历。手动编辑、创建版本和导出 PDF 均可直接使用。添加经历后，点击首页的「制作简历」并填写岗位即可进入 A4 预览。
 
 生产模式可用以下命令运行。开发及本机生产脚本默认监听回环地址。
 

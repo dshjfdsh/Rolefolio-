@@ -1,3 +1,4 @@
+import {Download,RefreshCw} from 'lucide-react'
 import {useState} from 'react'
 import appManifest from '@/package.json'
 
@@ -22,7 +23,7 @@ export function UpdateCheck(){
   }
   async function install(){
     setPending(true)
-    setMessage('正在下载并校验新版，请保留启动窗口…')
+    setMessage('正在下载并校验新版，请保持工作台运行…')
     try{
       const response=await fetch('/api/update',{method:'POST'})
       const result=await response.json()
@@ -37,5 +38,5 @@ export function UpdateCheck(){
     }catch(error){setMessage((error as Error).message||'更新连接中断，可打开发布页下载。')}
     finally{setPending(false)}
   }
-  return <div className="grid gap-2"><span>Rolefolio v{version}</span><button disabled={pending} onClick={check}>检查更新</button><span role="status">{message}</span>{installable&&<button disabled={pending} onClick={install}>下载并安装更新</button>}{link&&<a className="underline" href={releases} target="_blank" rel="noreferrer">打开发布下载页</a>}</div>
+  return <section className="update-card" aria-label="应用更新"><small>当前版本 v{version}</small><button className="update-action" disabled={pending} onClick={check}><RefreshCw size={15}/>检查更新</button><p>Windows 版可直接下载并安装新版，重启后继续使用。</p><span role="status">{message}</span>{installable&&<button className="update-action" disabled={pending} onClick={install}><Download size={15}/>下载并安装更新</button>}{link&&<a className="underline" href={releases} target="_blank" rel="noreferrer">打开发布下载页</a>}</section>
 }

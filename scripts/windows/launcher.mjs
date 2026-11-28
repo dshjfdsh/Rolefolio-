@@ -2,7 +2,8 @@ import {spawn} from 'node:child_process'
 import {readFileSync,existsSync} from 'node:fs'
 import path from 'node:path'
 
-const port=31876
+const checking=process.argv.includes('--check')
+const port=checking?31877:31876
 const url='http://127.0.0.1:'+port
 const ready=async()=>{
   try {
@@ -28,7 +29,8 @@ if(!process.argv.includes('--check')&&process.env.LOCALAPPDATA){
   }catch{/* A missing or unreadable update can be ignored. */}
 }
 if(await ready()){
-  if(!process.argv.includes('--check'))open()
+  if(checking)process.exitCode=1
+  else open()
 } else {
   const server=spawn(process.execPath,['server.js'],{
     cwd:new URL('./app/',import.meta.url),
@@ -40,6 +42,11 @@ if(await ready()){
       server.once('exit',code=>resolve(code ?? 1))
       server.once('error',()=>resolve(1))
     })
+    if(process.argv.includes('--tray')){
+      process.stdin.once('end',()=>server.kill())
+      process.stdin.resume()
+      exited.then(()=>process.stdin.pause())
+    }
     const started=await Promise.race([exited.then(()=>false),(async()=>{
       for(let i=0;i<50;i++){
         if(await ready())return true
@@ -55,7 +62,8 @@ if(await ready()){
     } else {
       open()
       console.log('Rolefolio: '+url+' | Keep this window open. Press Ctrl+C to stop.')
-      process.exitCode=await exited
+      const code=await exited
+      process.exitCode=process.argv.includes('--tray')&&process.stdin.readableEnded?0:code
     }
   } catch(error){
     console.error(error.message)

@@ -51,12 +51,12 @@ export function Workspace(){
            <small>Rolefolio 简历工作台</small>
            <h1>用一份经历库，<br/>做好每一份简历。</h1>
            <p>整理经历，按岗位选材，预览并导出 A4 PDF。</p>
-           <div className="actions"><Button onClick={()=>go('manual')}><FileText size={16}/>制作第一份简历</Button>
+           <div className="actions"><Button onClick={()=>go(pool.items.length?'manual':'pool')}><FileText size={16}/>{pool.items.length?'制作简历':'添加经历，开始制作'}</Button>
            <button className="secondary-action" onClick={()=>go('target')}>按企业定向生成</button></div>
            <small>手动制作可直接开始。企业定向和 AI 润色需要配置模型。</small>
          </section>
          <div className="start-grid">
-           <article className="panel"><LibraryBig/><h2>整理经历</h2><p>录入经历、导入旧简历或添加证件照。当前有 {pool.items.length} 条素材。</p><button onClick={()=>go('pool')}>打开经历库</button></article>
+           <article className="panel"><LibraryBig/><h2>整理经历</h2><p>可以录入自己的经历、导入旧简历，或选一组行业示例试用。当前有 {pool.items.length} 条素材。</p><button onClick={()=>go('pool')}>打开经历库</button></article>
            <article className="panel"><BriefcaseBusiness/><h2>按岗位选材</h2><p>填写岗位与目标企业，核对 AI 简报和条目后再保存。</p><button onClick={()=>go('target')}>进入企业定向</button></article>
            <article className="panel"><PanelsTopLeft/><h2>预览与投递</h2><p>在看板打开简历，调整版式、导出 PDF，并记录投递进度。</p><button onClick={()=>go('board')}>查看 {versions.length} 个版本</button></article>
          </div>
