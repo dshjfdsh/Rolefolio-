@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {sectionPrompts} from '@/lib/ai/section-prompts'
 import {diffChars} from 'diff'
 import {callAI} from '@/lib/ai/client'
 import {useWorkspace} from '@/store/workspace'
@@ -15,7 +16,7 @@ export function OptimizeItem({v,item,config,accept}:{v:ResumeVersion;item:Entry;
     setBusy(true);setMessage('');setProposal(null)
     try{
       const result=await callAI<{body:string}>('optimize-item',config,{
-        ...target(v),polishLevel:v.polishLevel,title:item.title,body:item.body,sourceBody:item.sourceBody||item.body
+        ...target(v),polishLevel:v.polishLevel,title:item.title,kind:item.kind,body:item.body,sourceBody:item.sourceBody||item.body
       })
       if(result.body===item.body)setMessage('模型建议保留原文。')
       else setProposal(result.body)
@@ -25,7 +26,7 @@ export function OptimizeItem({v,item,config,accept}:{v:ResumeVersion;item:Entry;
   const parts=proposal===null?[]:diffChars(item.body,proposal,{timeout:50})??[
     {value:item.body,removed:true,added:false},{value:proposal,added:true,removed:false}
   ]
-  return <div className="ai-review"><button type="button" disabled={busy||!item.body.trim()} onClick={optimize}>{busy?'正在润色…':'AI 润色此条'}</button>
+  return <div className="ai-review"><small><strong>{item.kind}润色要点</strong><br/>{sectionPrompts[item.kind]}</small><button type="button" disabled={busy||!item.body.trim()} onClick={optimize}>{busy?'正在润色…':'AI 润色此条'}</button>
     {proposal!==null&&<div className="proposal"><small>删除为红色划线，新增为绿色下划线</small>
       <p>{parts.map((part,i)=>part.added?<ins key={i}>{part.value}</ins>:part.removed?<del key={i}>{part.value}</del>:<span key={i}>{part.value}</span>)}</p>
       <div className="actions"><button onClick={()=>{accept(proposal);setProposal(null)}}>采纳</button><button onClick={()=>{setProposal(null);setMessage('已保留原文。')}}>拒绝</button></div>

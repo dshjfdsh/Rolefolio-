@@ -6,7 +6,8 @@ import {Button} from '@/components/ui/button'
 import {OptimizeItem,InterviewPrep} from './version-ai'
 import {ModelSettings} from './model-settings'
 import {useModelConfig} from '@/lib/ai/use-model-config'
-import {levels,type ResumeVersion} from '@/types'
+import {ResumePhoto} from './resume-photo'
+import {levels,resumeTemplates,type ResumeVersion} from '@/types'
 export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const {config,save}=useModelConfig()
   const [settings,configure]=useState(false),[notice,notify]=useState('')
@@ -23,11 +24,11 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   },[])
   function print(){const title=document.title;document.title=filename(v,pattern);window.addEventListener('afterprint',()=>{document.title=title},{once:true});window.print()}
   const range=(key:'size'|'spacing'|'margin',label:string,min:number,max:number,step:number)=><label>{label} · {v.layout[key]}<input type="range" min={min} max={max} step={step} value={v.layout[key]} onChange={e=>patch({layout:{...v.layout,[key]:Number(e.target.value)}})}/></label>
-  return <><button className="screen" onClick={back}><ArrowLeft size={16}/>版本看板</button><header className="screen"><div><small>{company(v)}</small><h1>{v.role}</h1></div><Button onClick={print}><Printer size={16}/>导出 PDF</Button></header><p className="screen mb-4">最终输出为 A4 PDF。确认右侧预览后点击「导出 PDF」，在打印窗口选择「另存为 PDF」，纸张选 A4，并关闭页眉和页脚。</p><div className="editor"><div className="controls panel screen"><h2>版式与选材</h2><label>模板<select value={v.layout.template} onChange={e=>patch({layout:{...v.layout,template:e.target.value as ResumeVersion['layout']['template']}})}><option>经典单栏</option><option>技术双栏</option></select></label>
+  return <><button className="screen" onClick={back}><ArrowLeft size={16}/>版本看板</button><header className="screen"><div><small>{company(v)}</small><h1>{v.role}</h1></div><Button onClick={print}><Printer size={16}/>导出 PDF</Button></header><p className="screen mb-4">最终输出为 A4 PDF。确认右侧预览后点击「导出 PDF」，在打印窗口选择「另存为 PDF」，纸张选 A4，并关闭页眉和页脚。</p><div className="editor"><div className="controls panel screen"><h2>版式与选材</h2><label>模板<select value={v.layout.template} onChange={e=>patch({layout:{...v.layout,template:e.target.value as ResumeVersion['layout']['template']}})}>{resumeTemplates.map(template=><option key={template}>{template}</option>)}</select></label>
   {range('size','字号（pt）',8,16,.5)}{range('spacing','行距',1,2,.1)}{range('margin','页边距（mm）',8,25,1)}
   <label>主题色<input type="color" value={v.layout.color} onChange={e=>patch({layout:{...v.layout,color:e.target.value}})}/></label>
   <label>文件命名模板<input value={pattern} onChange={e=>setPattern(e.target.value)}/></label><small>可用字段：{'{姓名}、{目标公司}、{岗位}'}</small><p>{filename(v,pattern)}.pdf</p>
-  <details><summary>版本个人资料</summary>{(['name','contact'] as const).map(k=><label key={k}>{k==='name'?'姓名':'联系方式'}<input value={v.profile[k]} onChange={e=>patch({profile:{...v.profile,[k]:e.target.value}})}/></label>)}</details>
+  <details><summary>版本个人资料</summary>{(['name','contact'] as const).map(k=><label key={k}>{k==='name'?'姓名':'联系方式'}<input value={v.profile[k]} onChange={e=>patch({profile:{...v.profile,[k]:e.target.value}})}/></label>)}<ResumePhoto photo={v.profile.photo} onChange={photo=>patch({profile:{...useWorkspace.getState().versions.find(current=>current.id===v.id)?.profile??v.profile,photo}})}/></details>
   <label>润色力度<select value={v.polishLevel} onChange={e=>patch({polishLevel:e.target.value as ResumeVersion['polishLevel']})}>{levels.map(level=><option key={level}>{level}</option>)}</select></label>
   <button onClick={()=>configure(true)}>模型配置</button><small role="status">{notice}</small>
   {settings&&<div className="target"><ModelSettings config={config} save={next=>notify(save(next)?'':'配置仅用于当前页面。')} close={()=>configure(false)}/></div>}

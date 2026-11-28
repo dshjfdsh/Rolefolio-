@@ -11,3 +11,15 @@
 .guide,.importer{margin-bottom:16px}.guide ol{list-style:decimal;padding:10px 12px 10px 32px;line-height:1.85;background:#eaf2ed;border-radius:8px}.guide>button,.importer>.actions button,.importer .panel button{padding:6px 10px;border:1px solid #c8d8d0;border-radius:7px}.importer .actions{flex-wrap:wrap}.importer .candidate{border-top:1px solid #dbe4de;padding:10px 0;animation:reveal .2s ease-out}.candidate label{margin-top:8px}.candidate summary{cursor:pointer}.importer [role=alert]{color:#943f28}.importer button:disabled{opacity:.55}.skeleton{background:linear-gradient(90deg,#e3ebe6,#f4f8f5,#e3ebe6);background-size:220% 100%;animation:loading 1.5s ease infinite;padding:12px;border-radius:8px}@keyframes loading{to{background-position:-200% 0}}@keyframes reveal{from{opacity:.4;transform:translateY(3px)}}@media(prefers-reduced-motion:reduce){.skeleton,.importer .candidate{animation:none}}
 .target progress{appearance:none;border:0;border-radius:4px;overflow:hidden;background:#dbe4df}.target progress::-webkit-progress-bar{background:#dbe4df}.target progress::-webkit-progress-value{background:var(--meter)}.target progress::-moz-progress-bar{background:var(--meter)}
 @media(max-width:900px){.workspace aside{flex-wrap:wrap}.workspace aside .local{display:block;flex-basis:100%;margin-top:8px}}
+
+.paper .paper-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1em}
+.paper .paper-head>div{min-width:0}
+.paper-photo{width:25mm;height:calc(25mm * 4 / 3);object-fit:cover;flex:none}
+.paper-template-2 .paper-head{border-bottom:1px solid #adb7b1}
+.paper-template-2 h2,.paper-template-2 h3{color:#26332e}
+.paper-template-2 h3{border:0}
+.paper-template-3 h3{border-bottom:0;border-left:3px solid var(--ink);padding-left:.5em}
+.paper-template-4 h2,.paper-template-4 h3{font-family:Georgia,"Songti SC",SimSun,serif}
+.paper-template-4 h3{border-bottom:1px solid var(--ink)}
+.paper-template-5 .paper-head{background:#f1f4f2;border:0;padding:1em}
+.paper-template-5 h3{border-bottom:2px solid var(--ink)}
