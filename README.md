@@ -4,7 +4,11 @@
 
 ![Rolefolio 企业定向工作台](docs/workspace.png)
 
-## 快速启动
+## Windows 免安装版
+
+从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.cmd`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。使用期间保留启动窗口。
+
+## 源码快速启动
 
 准备 Node.js 24 和 npm，在项目根目录运行以下命令。
 
