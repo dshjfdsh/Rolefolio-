@@ -77,7 +77,16 @@ export function Targeting({done}:{done:(id?:string)=>void}){
     <div className={'meter '+band}><strong>{count} 家 · {count===0?'待选择':count<=3?'精准狙击':count<=8?'兼顾效率与针对性':'超出推荐上限'}</strong><progress aria-label="推荐公司数量" max={8} value={Math.min(count,8)}/><small>推荐上限：8 家。{count>8?'上下文压力增大，合并简历将趋于通用化。可使用 AI 智能分组，也可继续合并。':count<=3?'可深入分析各公司的选才偏好。':'适合提炼组内共性。'}</small></div>
     <label>目标岗位<input value={role} onChange={e=>{setRole(e.target.value);group([])}}/></label><label>岗位 JD / 企业补充资料（可选）<textarea rows={4} value={jd} onChange={e=>{setJD(e.target.value);group([])}}/></label>
     <label>润色力度<select value={level} onChange={e=>style(e.target.value as typeof level)}>{levels.map(l=><option key={l}>{l}</option>)}</select></label>
-    <div className="actions"><button className="primary" onClick={()=>start([{name: names.slice(0,2).join('、'),companies:names}])}>{count>8?'强制合并生成':'合并调研'}</button><button onClick={()=>void task(async()=>{ready();work('正在按企业特点分组…');const result=await callAI<{groups:Group[]}>('cluster-companies',config,{companies:names,role,jd});group(result.groups)})}>AI 智能分组</button></div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <section className="rounded-lg border border-emerald-100 p-4">
+        <h3>合并调研 · 一份通用版本</h3>
+        <p>把所选公司放在同一批，提炼共同的用人要求。你确认简报和选材后，可导出一份面向这批公司的 PDF。适合岗位要求相近的公司。</p>
+        <button className="primary mt-3" onClick={()=>start([{name: names.slice(0,2).join('、'),companies:names}])}>{count>8?'强制合并生成':'合并调研'}</button>
+      </section>
+      <section className="rounded-lg border border-emerald-100 p-4">
+        <h3>AI 智能分组 · 每组一份版本</h3>
+        <p>先按公司特点和岗位要求建议分组。你确认分组后，再逐组调研、选材，每组可分别导出一份 PDF。适合目标较多或要求差异较大时。</p>
+        <button className="mt-3" onClick={()=>void task(async()=>{ready();work('正在按企业特点分组…');const result=await callAI<{groups:Group[]}>('cluster-companies',config,{companies:names,role,jd});group(result.groups)})}>AI 智能分组</button></section></div>
     {!!groups.length&&<section><h2>确认批次</h2>{groups.map((g,i)=><p key={i}><strong>{g.name}</strong> · {g.companies.join('、')}</p>)}<button className="primary" onClick={()=>start(groups)}>确认分组并调研全部批次</button></section>}</fieldset>:
     <fieldset className="panel" disabled={!!busy}><div className="actions"><h2>企业简报与选材确认</h2><button onClick={()=>{if(confirm('返回修改目标将清除本次未保存的调研和选材结果。')){setBatches([]);fail('')}}}>修改目标</button></div>
     {batches.map((b,i)=><section className="batch" key={i}><h2>{b.group.name}</h2><small>{b.group.companies.join('、')} · {role}</small>{b.research?<><p>{b.research.notice}</p><label>目标企业选才重心简报<textarea rows={6} value={b.research.brief} onChange={e=>changeBatch(i,{research:{...b.research!,brief:e.target.value},draft:undefined})}/></label>
