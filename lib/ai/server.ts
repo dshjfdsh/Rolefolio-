@@ -18,13 +18,17 @@ export function endpoint(handler:(body:unknown,request:Request)=>Promise<unknown
     }
   }
 }
-export async function completion(config:z.infer<typeof configSchema>,instruction:string,input:unknown,request:Request,onDelta?:(text:string)=>void){
+export function modelClient(config:{baseURL:string;apiKey:string},request:Request){
   const url=new URL(config.baseURL)
   const local=['127.0.0.1','localhost','[::1]']
   const allowed=[...presets.filter(p=>p.name!=='Ollama').map(p=>new URL(p.baseURL).origin),...(process.env.ROLEFOLIO_MODEL_ORIGINS||'').split(',').map(s=>s.trim())]
   const personal=process.env.ROLEFOLIO_RESTRICT_MODEL_ORIGINS!=='1'&&local.includes(new URL(request.url).hostname)&&local.some(h=>request.headers.get('host')?.split(/:(?=\d+$)/)[0]===h)
   if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||(!personal&&!allowed.includes(url.origin)))throw new RequestIssue('请使用有效模型地址。远程部署的自定义服务需在 ROLEFOLIO_MODEL_ORIGINS 中允许该来源。')
-  const client=new OpenAI({baseURL:url.href.replace(/\/$/,''),apiKey:config.apiKey||'local',maxRetries:0,timeout:90000,fetchOptions:{redirect:'error'}})
+  url.pathname=url.pathname.replace(/\/+$/,'').replace(/\/(?:chat\/completions|models)$/,'')
+  return new OpenAI({baseURL:url.href.replace(/\/$/,''),apiKey:config.apiKey||'local',maxRetries:0,timeout:90000,fetchOptions:{redirect:'error'}})
+ }
+export async function completion(config:z.infer<typeof configSchema>,instruction:string,input:unknown,request:Request,onDelta?:(text:string)=>void){
+  const client=modelClient(config,request)
   const deadline=AbortSignal.timeout(90000)
   const stream=await client.chat.completions.create({model:config.model,stream:true,messages:[{role:'system',content:instruction+' '+prompts.boundary},{role:'user',content:JSON.stringify(input)}]},{signal:AbortSignal.any([request.signal,deadline])})
   let text=''
@@ -50,4 +54,5 @@ export function describeError(e:unknown){
   const message=upstream===401||upstream===403?'模型认证失败，请检查 API Key。':upstream===429?'模型请求受限，请稍后重试。':upstream===404?'模型或接口不存在，请检查 Base URL 和 Model Name。':upstream===408||upstream===504?'模型响应超时，请重试或缩短输入。':'模型请求失败，请检查网络与模型服务状态。'
   return {status:502,message}
 }
+
 
