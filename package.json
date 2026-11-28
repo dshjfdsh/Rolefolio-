@@ -1,0 +1,42 @@
+{
+  "name": "rolefolio",
+  "version": "1.0.0",
+  "description": "本地优先的中文定向简历工作台",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "check": "tsc --noEmit",
+    "predev": "node scripts/pdf-assets.mjs",
+    "prebuild": "node scripts/pdf-assets.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {"node": ">=24"},
+  "overrides": {"next": {"postcss": "$postcss"}},
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.5.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "diff": "^8.0.4",
+    "lucide-react": "^1.83.0",
+    "next": "^15.5.29",
+    "openai": "^7.65.0",
+    "pdfjs-dist": "^6.5.438",
+    "postcss": "^8.5.34",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.1",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  }
+}

@@ -1,0 +1,25 @@
+name: Release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Build and start the production image
+        run: docker compose up --build -d
+      - name: Check the homepage and the local PDF worker
+        run: |
+          curl --fail --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/ -o /tmp/rolefolio.html
+          grep -q Rolefolio /tmp/rolefolio.html
+          curl --fail http://127.0.0.1:3000/pdfjs/pdf.worker.min.mjs -o /dev/null
+      - if: always()
+        run: docker compose down

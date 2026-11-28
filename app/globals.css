@@ -1,0 +1,4 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#193935;background:#f5f7f6}
