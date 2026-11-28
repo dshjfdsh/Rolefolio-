@@ -6,7 +6,7 @@
 
 ## Windows 免安装版
 
-从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。使用期间保留启动窗口。
+从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。使用期间保留启动窗口。侧栏的「检查更新」会查询 GitHub 最新发布。更新时解压新包，关闭旧版启动窗口，再运行新版。
 
 ## 源码快速启动
 
@@ -87,4 +87,3 @@ docker compose logs -f rolefolio
 ## 许可证
 
 项目以 [MIT 许可证](LICENSE) 发布。
-

@@ -12,7 +12,7 @@ const sectors:Record<string,string[]>={
   '外企':['微软','英特尔','SAP'],'央国企 / 研究所':['中国移动','国家电网','中国电科'],'新能源 / 车企':['比亚迪','蔚来','小鹏汽车','宁德时代']
 }
 type Batch={group:Group;research?:Research;draft?:ResumeVersion}
-export function Targeting({done}:{done:()=>void}){
+export function Targeting({done}:{done:(id?:string)=>void}){
   const pool=useWorkspace(s=>s.pool),addVersions=useWorkspace(s=>s.addVersions)
   const {config,save}=useModelConfig(),[settings,configure]=useState(false)
   const [companies,list]=useState<string[]>([]),[input,type]=useState(''),[role,setRole]=useState(''),[jd,setJD]=useState('')
@@ -61,6 +61,15 @@ export function Targeting({done}:{done:()=>void}){
     }
   }
   return <div className="target"><header><div><small>个人工作区 / 定向生成</small><h1>企业定向工作台</h1><p>按公司与岗位调研选才重心，从母库生成定向版本。</p></div><button disabled={!!busy} onClick={()=>configure(true)}><Settings2 size={17}/>模型配置</button></header>
+    <section className="panel" aria-label="简历生成步骤">
+      <h2>生成一份可投递的 PDF 简历</h2>
+      <ol className="list-decimal space-y-2 pl-5">
+        <li><strong>准备输入。</strong> 在「我的经历库」录入真实经历和联系方式，在「模型配置」填入模型信息。下方填写目标公司与岗位。岗位 JD 和企业补充资料可选。</li>
+        <li><strong>调研和选材。</strong> 合并调研或确认分组后，核对企业简报。确认简报后，模型会从母库挑选并改写经历。检查理由，勾选你要保留的条目。</li>
+        <li><strong>预览和保存。</strong> 保存后打开 A4 预览，调整至一页，点击「导出 PDF」，在浏览器打印窗口选择「另存为 PDF」。每个分组可分别保存一份。</li>
+      </ol>
+      <p role="status">当前步骤：{!batches.length?'准备输入':batches.every(b=>b.draft)?'确认经历并保存版本':'调研与选材'}</p>
+    </section>
     {settings&&<ModelSettings config={config} save={c=>{if(!save(c))fail('配置已用于当前页面，浏览器未允许会话存储。')}} close={()=>configure(false)}/>}
     {!batches.length?<fieldset disabled={!!busy} className="panel"><h2>目标公司与岗位</h2><label>公司名单<input value={input} placeholder="粘贴公司名称，用逗号或换行分隔" onPaste={e=>{const text=e.clipboardData.getData('text');if(/[，,、\n]/.test(text)){e.preventDefault();setNames(Array.from(new Set([...names,...splitList(text)])))}}} onChange={e=>{type(e.target.value);group([])}} onKeyDown={e=>{if(e.key==='Enter'||['，',',','、'].includes(e.key)){e.preventDefault();setNames(names)}}} onBlur={()=>{if(input.trim())setNames(names)}}/></label>
     <div className="tags">{companies.map(c=><button key={c} aria-label={'移除'+c} onClick={()=>setNames(companies.filter(n=>n!==c))}>{c}<X size={12}/></button>)}</div>
@@ -74,8 +83,7 @@ export function Targeting({done}:{done:()=>void}){
     {batches.map((b,i)=><section className="batch" key={i}><h2>{b.group.name}</h2><small>{b.group.companies.join('、')} · {role}</small>{b.research?<><p>{b.research.notice}</p><label>目标企业选才重心简报<textarea rows={6} value={b.research.brief} onChange={e=>changeBatch(i,{research:{...b.research!,brief:e.target.value},draft:undefined})}/></label>
     {!!b.research.sources.length&&<details><summary>检索来源</summary>{b.research.sources.map((s,n)=><p key={n}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></p>)}</details>}</>:<p>等待调研</p>}
     {b.draft&&<div><h3>选材结果 · 已勾选 {b.draft.entries.filter(d=>d.selected).length} 条</h3>{b.draft.entries.map((d,n)=><div className="decision" key={d.id}><label><input type="checkbox" checked={d.selected} onChange={e=>changeBatch(i,{draft:{...b.draft!,entries:b.draft!.entries.map((x,j)=>j===n?{...x,selected:e.target.checked}:x)}})}/>{d.title}</label><small>AI 建议{d.aiSelected?'入选':'暂略'}{d.selected!==d.aiSelected?' · 已手动覆盖':''}</small><p>{d.reason}</p><details><summary>查看正文</summary>{d.body}</details></div>)}</div>}</section>)}
-    {batches.some(b=>!b.research)?<button className="primary" onClick={()=>void task(()=>research(batches))}>继续调研剩余批次</button>:batches.some(b=>!b.draft)?<button className="primary" onClick={()=>void task(tailor)}>确认简报并为各批次选材</button>:<button className="primary" onClick={()=>{if(batches.some(b=>!b.draft!.entries.some(e=>e.selected))){fail('每个版本至少勾选一条经历。');return}addVersions(batches.map(b=>b.draft!));done()}}>保存 {batches.length} 个定向版本</button>}</fieldset>}
+    {batches.some(b=>!b.research)?<button className="primary" onClick={()=>void task(()=>research(batches))}>继续调研剩余批次</button>:batches.some(b=>!b.draft)?<button className="primary" onClick={()=>void task(tailor)}>确认简报并为各批次选材</button>:<button className="primary" onClick={()=>{if(batches.some(b=>!b.draft!.entries.some(e=>e.selected))){fail('每个版本至少勾选一条经历。');return}addVersions(batches.map(b=>b.draft!));done(batches.length===1?batches[0].draft!.id:undefined)}}>{batches.length===1?"保存并打开 A4 预览":"保存 "+batches.length+" 个版本，前往导出 PDF"}</button>}</fieldset>}
     <p role="status">{busy}</p>{error&&<p className="issue" role="alert">{error}</p>}
   </div>
 }
-

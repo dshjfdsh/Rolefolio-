@@ -1,6 +1,6 @@
 {
   "name": "rolefolio",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "description": "本地优先的中文定向简历工作台",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
@@ -15,8 +15,14 @@
   "license": "MIT",
   "type": "module",
   "private": true,
-  "engines": {"node": ">=24"},
-  "overrides": {"next": {"postcss": "$postcss"}},
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
+  },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
     "@types/node": "^22.20.7",
