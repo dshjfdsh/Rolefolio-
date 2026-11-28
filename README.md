@@ -6,7 +6,7 @@
 
 ## Windows 免安装版
 
-从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。启动后在系统托盘运行，可右键退出。侧栏的「检查更新」会查询 GitHub 最新发布。更新时解压新包，从系统托盘退出旧版，再运行新版。
+从 [GitHub Releases](https://github.com/dshjfdsh/Rolefolio-/releases/latest) 下载 `Rolefolio-Windows-x64.zip`，全部解压后双击 `Rolefolio.exe`。工作台会在默认浏览器打开，无需另装 Node.js 或 Docker。启动后在系统托盘运行，可右键退出。「设置 → 版本与更新」中的「检查更新」会查询 GitHub 最新发布。更新时解压新包，从系统托盘退出旧版，再运行新版。
 
 ## 源码快速启动
 
@@ -39,14 +39,14 @@ npm start
 
 ## 模型与联网搜索
 
-在「企业定向 → 模型配置」选择 DeepSeek、硅基流动、通义千问、OpenAI 或 Ollama，也可手填兼容地址。填写 **Base URL**、**API Key** 与供应商实际可用的 **Model Name**，点击「测试连接」。Base URL 保留供应商要求的 /v1 等前缀。填写地址和密钥后可点击「拉取模型列表」，选择模型或手动填写。接口需要支持 OpenAI Chat Completions 的流式响应。Ollama 等无鉴权本地服务可将 Key 留空，模型名应与本机已安装的模型一致。
+在「设置 → 模型与联网搜索」选择 DeepSeek、硅基流动、通义千问、OpenAI 或 Ollama，也可手填兼容地址。填写 **Base URL**、**API Key** 与供应商实际可用的 **Model Name**，点击「测试连接」。Base URL 保留供应商要求的 /v1 等前缀。填写地址和密钥后可点击「拉取模型列表」，选择模型或手动填写。接口需要支持 OpenAI Chat Completions 的流式响应。Ollama 等无鉴权本地服务可将 Key 留空，模型名应与本机已安装的模型一致。
 
 企业调研支持可选的 Tavily 搜索 Key。配置后会使用公司名与岗位检索，并在简报旁列出来源。留空、请求失败或缺少结果时，工作台使用模型知识、JD 和补充资料，在界面说明依据。请核实企业现状和模型推断，尤其是面试偏好。
 
 ## 数据与备份
 
 - 个人资料、母库、版本、投递状态、面试题与命名模板保存在当前浏览器的 LocalStorage。不同域名、主机或端口拥有独立的工作区。
-- 模型与搜索密钥保存在当前标签页的 SessionStorage。AI 操作会经工作台服务器把相应内容发给选定供应商。导入前可在原文框删去不希望发送的信息。
+- 模型与搜索密钥保存在当前浏览器工作区的 LocalStorage。AI 操作会经工作台服务器把相应内容发给选定供应商。导入前可在原文框删去不希望发送的信息。
 - 「备份工作区」导出 JSON，不含密钥。在「导入简历」选择备份文件后，可以检查数量并确认替换本地数据。换浏览器、换部署地址或清除站点数据前可先备份。
 
 ## Docker 部署

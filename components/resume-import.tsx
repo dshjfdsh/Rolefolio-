@@ -6,14 +6,13 @@ import {useModelConfig} from '@/lib/ai/use-model-config'
 import {backupSchema,resumeJson,type Backup,type ImportedItem} from '@/lib/import/schema'
 import {parseResume} from '@/lib/import/client'
 import {readResume} from '@/lib/import/read-file'
-import {ModelSettings} from './model-settings'
 
 type Candidate=Experience&{selected:boolean}
 const candidate=(item:ImportedItem):Candidate=>({...item,id:crypto.randomUUID(),selected:true})
 export function ResumeImport(){
-  const {config,save}=useModelConfig()
+  const {config}=useModelConfig()
   const {pool,versions,pattern,importItems,restore}=useWorkspace()
-  const [open,setOpen]=useState(false),[settings,configure]=useState(false)
+  const [open,setOpen]=useState(false)
   const [text,setText]=useState(''),[name,setName]=useState(''),[items,setItems]=useState<Candidate[]>([])
   const [backup,setBackup]=useState<Backup|null>(null),[busy,work]=useState(''),[error,fail]=useState(''),[notice,say]=useState('')
   const active=useRef<AbortController|null>(null)
@@ -68,12 +67,12 @@ export function ResumeImport(){
       {name&&<small>{name}</small>}
       {backup?<div><p>此备份包含 {backup.pool.items.length} 条经历和 {backup.versions.length} 个版本。恢复会替换本地经历、版本和命名模板。</p><button onClick={()=>{if(confirm('确认用此备份替换当前工作区？')){restore(backup);reset();say('工作区已恢复。')}}}>确认恢复工作区</button></div>:<>
       <label>待解析原文<textarea rows={5} value={text} disabled={!!busy} placeholder="读取文件，或直接粘贴原文。可在发送给模型前删去联系方式。" onChange={e=>{setText(e.target.value);setItems([]);fail('');say('')}}/></label>
-      <div className="actions"><button disabled={!!busy||!text.trim()} onClick={parse}>发送给模型并解析</button><button disabled={!!busy} onClick={()=>configure(true)}>模型配置</button>{busy&&active.current&&<button onClick={()=>active.current?.abort()}>取消解析</button>}</div>
+      <div className="actions"><button disabled={!!busy||!text.trim()} onClick={parse}>发送给模型并解析</button><a href="#settings-model" target="_blank" rel="noopener">前往模型设置</a>{busy&&active.current&&<button onClick={()=>active.current?.abort()}>取消解析</button>}</div>
       {busy&&<div className="skeleton" role="status">{busy}</div>}
       {!!items.length&&<fieldset disabled={!!busy}><h3>核对经历 · {items.length} 条</h3>{items.map(i=><details className="candidate" key={i.id}><summary>{i.selected?'已勾选':'暂不导入'} · {i.title} · {i.kind}</summary><label><input type="checkbox" checked={i.selected} onChange={e=>edit(i.id,{selected:e.target.checked})}/>导入此条</label><label>标题<input value={i.title} onChange={e=>edit(i.id,{title:e.target.value})}/></label><label>分类<select value={i.kind} onChange={e=>edit(i.id,{kind:e.target.value as Experience['kind']})}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label><label>标签（逗号分隔）<input defaultValue={i.tags.join('，')} onBlur={e=>edit(i.id,{tags:splitList(e.target.value)})}/></label><label>原始素材<textarea value={i.body} onChange={e=>edit(i.id,{body:e.target.value})}/></label></details>)}
       <button disabled={!items.some(i=>i.selected)||!!busy} onClick={confirmItems}>确认导入 {items.filter(i=>i.selected).length} 条经历</button></fieldset>}</>}
       {error&&<p role="alert">{error}</p>}<p role="status">{notice}</p>
     </div>}
-    {settings&&<div className="target"><ModelSettings config={config} save={c=>{if(!save(c))say('配置仅用于当前页面。')}} close={()=>configure(false)}/></div>}
+
   </section>
 }

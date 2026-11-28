@@ -31,3 +31,5 @@
 .workspace .update-card small,.workspace .update-card p{color:inherit;font-size:12px;line-height:1.45}
 .workspace .update-action{background:#e7f6ee;color:#164638;border-radius:7px;min-height:34px;padding:4px 8px;font-weight:650}
 .workspace .update-action:disabled{opacity:.65}
+
+.settings-page{max-width:850px}.settings-links{display:flex!important;flex-wrap:wrap;gap:12px;margin-bottom:16px}.settings-page section{scroll-margin-top:16px}.settings-page .update-card{max-width:400px}.company-picker{display:grid;gap:10px;border:1px solid #d6e2dc;border-radius:10px;padding:14px}.company-picker>button{justify-self:start}

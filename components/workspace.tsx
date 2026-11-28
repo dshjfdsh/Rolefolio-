@@ -1,8 +1,8 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {BriefcaseBusiness,FileText,House,Layers,LibraryBig,PanelsTopLeft} from 'lucide-react'
+import {BriefcaseBusiness,FileText,House,Layers,LibraryBig,PanelsTopLeft,Settings2} from 'lucide-react'
 import {Targeting} from './targeting'
-import {UpdateCheck} from './update-check'
+import {Settings} from './settings'
 import {Pool} from './pool'
 import {Board} from './board'
 import {Editor} from './editor'
@@ -13,7 +13,8 @@ const navigation=[
   {id:'home',label:'开始制作',Icon:House},
   {id:'pool',label:'我的经历库',Icon:LibraryBig},
   {id:'target',label:'企业定向',Icon:BriefcaseBusiness},
-  {id:'board',label:'版本看板',Icon:PanelsTopLeft}
+  {id:'board',label:'版本看板',Icon:PanelsTopLeft},
+  {id:'settings',label:'设置',Icon:Settings2}
 ]
 
 export function Workspace(){
@@ -21,7 +22,7 @@ export function Workspace(){
   const main=useRef<HTMLElement>(null)
   const {versions,pool}=useWorkspace()
   useEffect(()=>{
-    function sync(){setPage(location.hash.slice(1)||'home')}
+    function sync(){const route=location.hash.slice(1);setPage(route.startsWith('settings-')?'settings':route||'home')}
     sync()
     window.addEventListener('hashchange',sync)
     Promise.resolve(useWorkspace.persist.rehydrate()).finally(()=>setReady(true))
@@ -42,11 +43,11 @@ export function Workspace(){
       <nav aria-label="工作区导航">
         {navigation.map(({id,label,Icon})=><button key={id} aria-current={active===id?'page':undefined} onClick={()=>go(id)}><Icon/>{label}</button>)}
       </nav>
-      <div className="local"><UpdateCheck/></div>
+
     </aside>
     <main ref={main} tabIndex={-1}>
       {!ready?<div className="panel skeleton" role="status">正在读取本地工作区…</div>:
-       page==='home'?<div className="start-page">
+       page==='settings'?<Settings/>:page==='home'?<div className="start-page">
          <section className="start-hero">
            <small>Rolefolio 简历工作台</small>
            <h1>用一份经历库，<br/>做好每一份简历。</h1>

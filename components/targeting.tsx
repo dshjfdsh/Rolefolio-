@@ -1,20 +1,15 @@
 import {useRef,useState} from 'react'
-import {Settings2,X} from 'lucide-react'
+import {X} from 'lucide-react'
 import {levels,type ResumeVersion} from '@/types'
 import {snapshot,splitList,useWorkspace} from '@/store/workspace'
 import {type Decisions,type Group,type Research} from '@/lib/ai/contracts'
 import {callAI} from '@/lib/ai/client'
 import {useModelConfig} from '@/lib/ai/use-model-config'
-import {ModelSettings} from './model-settings'
-const sectors:Record<string,string[]>={
-  '互联网大厂':['腾讯','阿里巴巴','字节跳动','美团','百度'],
-  'AI 独角兽':['月之暗面','智谱','MiniMax','百川智能'],
-  '外企':['微软','英特尔','SAP'],'央国企 / 研究所':['中国移动','国家电网','中国电科'],'新能源 / 车企':['比亚迪','蔚来','小鹏汽车','宁德时代']
-}
+import {CompanyPicker} from './company-picker'
 type Batch={group:Group;research?:Research;draft?:ResumeVersion}
 export function Targeting({done,onPool}:{done:(id?:string)=>void;onPool:()=>void}){
   const pool=useWorkspace(s=>s.pool),addVersions=useWorkspace(s=>s.addVersions)
-  const {config,save}=useModelConfig(),[settings,configure]=useState(false)
+  const {config}=useModelConfig()
   const [companies,list]=useState<string[]>([]),[input,type]=useState(''),[role,setRole]=useState(''),[jd,setJD]=useState('')
   const [level,style]=useState<ResumeVersion['polishLevel']>('标准专业')
   const [groups,group]=useState<Group[]>([]),[batches,setBatches]=useState<Batch[]>([])
@@ -62,7 +57,7 @@ export function Targeting({done,onPool}:{done:(id?:string)=>void;onPool:()=>void
       changeBatch(index,{draft})
     }
   }
-  return <div className="target"><header><div><small>个人工作区 / 定向生成</small><h1>企业定向工作台</h1><p>按公司与岗位调研选才重心，从母库生成定向版本。</p></div><button disabled={!!busy} onClick={()=>configure(true)}><Settings2 size={17}/>模型配置</button></header>
+  return <div className="target"><header><div><small>个人工作区 / 定向生成</small><h1>企业定向工作台</h1><p>按公司与岗位调研选才重心，从母库生成定向版本。</p></div><a href="#settings-model" target="_blank" rel="noopener">前往模型设置</a></header>
     <section className="panel" aria-label="简历生成步骤">
       <h2>生成一份可投递的 PDF 简历</h2>
       <ol className="list-decimal space-y-2 pl-5">
@@ -73,10 +68,10 @@ export function Targeting({done,onPool}:{done:(id?:string)=>void;onPool:()=>void
       <p role="status">当前步骤：{!batches.length?'准备输入':batches.every(b=>b.draft)?'确认经历并保存版本':'调研与选材'}</p>
     </section>
     {!pool.items.length&&<div className="panel"><p>企业定向需要经历素材。</p><button onClick={onPool}>去添加或导入经历</button></div>}
-    {settings&&<ModelSettings config={config} save={c=>{if(!save(c))fail('配置已用于当前页面，浏览器未允许会话存储。')}} close={()=>configure(false)}/>}
+
     {!batches.length?<fieldset disabled={!!busy} className="panel"><h2>目标公司与岗位</h2><label>公司名单<input value={input} placeholder="粘贴公司名称，用逗号或换行分隔" onPaste={e=>{const text=e.clipboardData.getData('text');if(/[，,、\n]/.test(text)){e.preventDefault();setNames(Array.from(new Set([...names,...splitList(text)])))}}} onChange={e=>{type(e.target.value);group([])}} onKeyDown={e=>{if(e.key==='Enter'||['，',',','、'].includes(e.key)){e.preventDefault();setNames(names)}}} onBlur={()=>{if(input.trim())setNames(names)}}/></label>
     <div className="tags">{companies.map(c=><button key={c} aria-label={'移除'+c} onClick={()=>setNames(companies.filter(n=>n!==c))}>{c}<X size={12}/></button>)}</div>
-    <div className="sector">{Object.entries(sectors).map(([s,cs])=><button key={s} aria-pressed={cs.every(c=>names.includes(c))} onClick={()=>setNames(cs.every(c=>names.includes(c))?names.filter(c=>!cs.includes(c)):Array.from(new Set([...names,...cs])))}>{s}</button>)}</div>
+    <CompanyPicker selected={names} onChange={setNames}/>
     <div className={'meter '+band}><strong>{count} 家 · {count===0?'待选择':count<=3?'精准狙击':count<=8?'兼顾效率与针对性':'超出推荐上限'}</strong><progress aria-label="推荐公司数量" max={8} value={Math.min(count,8)}/><small>推荐上限：8 家。{count>8?'上下文压力增大，合并简历将趋于通用化。可使用 AI 智能分组，也可继续合并。':count<=3?'可深入分析各公司的选才偏好。':'适合提炼组内共性。'}</small></div>
     <label>目标岗位<input value={role} onChange={e=>{setRole(e.target.value);group([])}}/></label><label>岗位 JD / 企业补充资料（可选）<textarea rows={4} value={jd} onChange={e=>{setJD(e.target.value);group([])}}/></label>
     <label>润色力度<select value={level} onChange={e=>style(e.target.value as typeof level)}>{levels.map(l=><option key={l}>{l}</option>)}</select></label>
