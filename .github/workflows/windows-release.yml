@@ -35,7 +35,7 @@ jobs:
           Copy-Item -Path scripts/windows/launcher.mjs, LICENSE -Destination $dest
           Copy-Item -Path scripts/windows/使用说明.txt -Destination $root
           $compiler = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-          & $compiler /nologo /target:exe /platform:x64 "/out:$root/Rolefolio.exe" scripts/windows/Launcher.cs
+          & $compiler /nologo /target:exe /platform:x64 "/out:$root\Rolefolio.exe" (Resolve-Path scripts/windows/Launcher.cs).Path
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $zip = 'Rolefolio-Windows-x64.zip'
           tar.exe -a -cf $zip Rolefolio
@@ -51,4 +51,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create $env:GITHUB_REF_NAME --verify-tag --title "Rolefolio $env:GITHUB_REF_NAME · Windows 免安装版" --notes-file scripts/windows/使用说明.txt Rolefolio-Windows-x64.zip Rolefolio-Windows-x64.zip.sha256
-
