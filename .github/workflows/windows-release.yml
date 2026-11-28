@@ -24,21 +24,20 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = node -p process.version
-          $distribution = "node-$version-win-x64"
-          Invoke-WebRequest "https://nodejs.org/dist/$version/$distribution.zip" -OutFile "$env:RUNNER_TEMP/node.zip"
-          Expand-Archive "$env:RUNNER_TEMP/node.zip" "$env:RUNNER_TEMP/node-dist"
           $dest = New-Item -ItemType Directory -Path 'Rolefolio'
           Copy-Item -Path .next/standalone -Destination "$dest/app" -Recurse
           Copy-Item -Path .next/static -Destination "$dest/app/.next/static" -Recurse
           Copy-Item -Path public -Destination "$dest/app/public" -Recurse
           New-Item -ItemType Directory -Path "$dest/runtime" | Out-Null
-          Copy-Item -Path "$env:RUNNER_TEMP/node-dist/$distribution/node.exe" -Destination "$dest/runtime"
-          Copy-Item -Path "$env:RUNNER_TEMP/node-dist/$distribution/LICENSE" -Destination "$dest/runtime/LICENSE.txt"
+          Copy-Item -LiteralPath (Get-Command node.exe).Source -Destination "$dest/runtime/node.exe"
+          Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$version/LICENSE" -OutFile "$dest/runtime/LICENSE.txt"
           Copy-Item -Path scripts/windows/*, LICENSE -Destination $dest
-          & "$dest/runtime/node.exe" "$dest/launcher.mjs" --check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $zip = 'Rolefolio-Windows-x64.zip'
           tar.exe -a -cf $zip Rolefolio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive $zip "$env:RUNNER_TEMP/rolefolio-smoke"
+          $extracted = "$env:RUNNER_TEMP/rolefolio-smoke/Rolefolio"
+          & "$extracted/runtime/node.exe" "$extracted/launcher.mjs" --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           (Get-FileHash $zip -Algorithm SHA256).Hash + "  $zip" | Set-Content "$zip.sha256" -Encoding ascii
       - name: Publish GitHub Release
