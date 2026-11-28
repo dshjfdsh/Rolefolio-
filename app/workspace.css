@@ -23,3 +23,6 @@
 .paper-template-4 h3{border-bottom:1px solid var(--ink)}
 .paper-template-5 .paper-head{background:#f1f4f2;border:0;padding:1em}
 .paper-template-5 h3{border-bottom:2px solid var(--ink)}
+
+.start-page{max-width:1120px;margin:auto}.start-hero{padding:clamp(24px,5vw,70px);background:#e8f1ea;border:1px solid #d2e4d8;border-radius:18px}.start-hero h1{font-size:clamp(35px,5vw,68px);line-height:1.12;margin:14px 0}.start-hero .actions{flex-wrap:wrap;margin:22px 0 12px}.start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}.start-grid article{align-content:start}.start-grid article svg{color:#26715e}.secondary-action,.start-grid article button{border:1px solid #a8c2b6;border-radius:7px;padding:7px 12px;color:#195c50}.workspace main:focus{outline:none}.workspace button:focus-visible,.workspace a:focus-visible{outline:2px solid #317564;outline-offset:3px}.workflow-feedback{position:sticky;bottom:0;padding:5px 12px;background:#e8f1ea;border-radius:8px;z-index:2}
+@media(max-width:650px){.start-grid{grid-template-columns:1fr}.workspace nav{gap:4px;flex-wrap:wrap}.workspace aside .brand{margin-bottom:4px}}

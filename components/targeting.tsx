@@ -12,13 +12,14 @@ const sectors:Record<string,string[]>={
   '外企':['微软','英特尔','SAP'],'央国企 / 研究所':['中国移动','国家电网','中国电科'],'新能源 / 车企':['比亚迪','蔚来','小鹏汽车','宁德时代']
 }
 type Batch={group:Group;research?:Research;draft?:ResumeVersion}
-export function Targeting({done}:{done:(id?:string)=>void}){
+export function Targeting({done,onPool}:{done:(id?:string)=>void;onPool:()=>void}){
   const pool=useWorkspace(s=>s.pool),addVersions=useWorkspace(s=>s.addVersions)
   const {config,save}=useModelConfig(),[settings,configure]=useState(false)
   const [companies,list]=useState<string[]>([]),[input,type]=useState(''),[role,setRole]=useState(''),[jd,setJD]=useState('')
   const [level,style]=useState<ResumeVersion['polishLevel']>('标准专业')
   const [groups,group]=useState<Group[]>([]),[batches,setBatches]=useState<Batch[]>([])
   const [busy,work]=useState(''),[error,fail]=useState('')
+  const feedback=useRef<HTMLDivElement>(null)
   const running=useRef(false)
   const names=Array.from(new Set([...companies,...splitList(input)]))
   const count=names.length,band=count>8?'warning':count>3?'recommended':'precise'
@@ -26,10 +27,11 @@ export function Targeting({done}:{done:(id?:string)=>void}){
   async function task(action:()=>Promise<void>){
     if(running.current)return
     running.current=true;fail('')
-    try{await action()}catch(e){fail((e as Error).message)}finally{work('');running.current=false}
+    try{await action()}catch(e){fail((e as Error).message);requestAnimationFrame(()=>feedback.current?.focus())}finally{work('');running.current=false}
   }
   function ready(){
     if(!count||!role.trim())throw new Error('请填写目标公司与岗位。')
+    if(!pool.items.length)throw new Error('请先向经历库添加素材。')
     setNames(names)
   }
   function changeBatch(index:number,patch:Partial<Batch>){setBatches(old=>old.map((b,i)=>i===index?{...b,...patch}:b))}
@@ -70,6 +72,7 @@ export function Targeting({done}:{done:(id?:string)=>void}){
       </ol>
       <p role="status">当前步骤：{!batches.length?'准备输入':batches.every(b=>b.draft)?'确认经历并保存版本':'调研与选材'}</p>
     </section>
+    {!pool.items.length&&<div className="panel"><p>企业定向需要经历素材。</p><button onClick={onPool}>去添加或导入经历</button></div>}
     {settings&&<ModelSettings config={config} save={c=>{if(!save(c))fail('配置已用于当前页面，浏览器未允许会话存储。')}} close={()=>configure(false)}/>}
     {!batches.length?<fieldset disabled={!!busy} className="panel"><h2>目标公司与岗位</h2><label>公司名单<input value={input} placeholder="粘贴公司名称，用逗号或换行分隔" onPaste={e=>{const text=e.clipboardData.getData('text');if(/[，,、\n]/.test(text)){e.preventDefault();setNames(Array.from(new Set([...names,...splitList(text)])))}}} onChange={e=>{type(e.target.value);group([])}} onKeyDown={e=>{if(e.key==='Enter'||['，',',','、'].includes(e.key)){e.preventDefault();setNames(names)}}} onBlur={()=>{if(input.trim())setNames(names)}}/></label>
     <div className="tags">{companies.map(c=><button key={c} aria-label={'移除'+c} onClick={()=>setNames(companies.filter(n=>n!==c))}>{c}<X size={12}/></button>)}</div>
@@ -93,6 +96,6 @@ export function Targeting({done}:{done:(id?:string)=>void}){
     {!!b.research.sources.length&&<details><summary>检索来源</summary>{b.research.sources.map((s,n)=><p key={n}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></p>)}</details>}</>:<p>等待调研</p>}
     {b.draft&&<div><h3>选材结果 · 已勾选 {b.draft.entries.filter(d=>d.selected).length} 条</h3>{b.draft.entries.map((d,n)=><div className="decision" key={d.id}><label><input type="checkbox" checked={d.selected} onChange={e=>changeBatch(i,{draft:{...b.draft!,entries:b.draft!.entries.map((x,j)=>j===n?{...x,selected:e.target.checked}:x)}})}/>{d.title}</label><small>AI 建议{d.aiSelected?'入选':'暂略'}{d.selected!==d.aiSelected?' · 已手动覆盖':''}</small><p>{d.reason}</p><details><summary>查看正文</summary>{d.body}</details></div>)}</div>}</section>)}
     {batches.some(b=>!b.research)?<button className="primary" onClick={()=>void task(()=>research(batches))}>继续调研剩余批次</button>:batches.some(b=>!b.draft)?<button className="primary" onClick={()=>void task(tailor)}>确认简报并为各批次选材</button>:<button className="primary" onClick={()=>{if(batches.some(b=>!b.draft!.entries.some(e=>e.selected))){fail('每个版本至少勾选一条经历。');return}addVersions(batches.map(b=>b.draft!));done(batches.length===1?batches[0].draft!.id:undefined)}}>{batches.length===1?"保存并打开 A4 预览":"保存 "+batches.length+" 个版本，前往导出 PDF"}</button>}</fieldset>}
-    <p role="status">{busy}</p>{error&&<p className="issue" role="alert">{error}</p>}
+    <div className={busy?"workflow-feedback":""} ref={feedback} tabIndex={-1}><p role="status">{busy}</p>{error&&<p className="issue" role="alert">{error}</p>}</div>
   </div>
 }
