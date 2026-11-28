@@ -87,3 +87,5 @@ docker compose logs -f rolefolio
 ## 许可证
 
 项目以 [MIT 许可证](LICENSE) 发布。
+
+发布新内容前递增 package.json 和 package-lock.json 的版本，提交后推送同版本 Git 标签，并在 GitHub Release 发布 Windows ZIP 和 SHA-256 校验文件。免安装版自 v1.0.5 起可在网页下载、校验并启动新版。

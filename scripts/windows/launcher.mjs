@@ -1,4 +1,6 @@
 import {spawn} from 'node:child_process'
+import {readFileSync,existsSync} from 'node:fs'
+import path from 'node:path'
 
 const port=31876
 const url='http://127.0.0.1:'+port
@@ -10,12 +12,27 @@ const ready=async()=>{
 }
 const open=()=>spawn('explorer.exe',[url],{stdio:'ignore',detached:true}).unref()
 
+if(!process.argv.includes('--check')&&process.env.LOCALAPPDATA){
+  const updates=path.join(process.env.LOCALAPPDATA,'Rolefolio','updates')
+  try{
+    const current=JSON.parse(readFileSync(new URL('./app/package.json',import.meta.url),'utf8')).version
+    const next=JSON.parse(readFileSync(path.join(updates,'current.json'),'utf8'))
+    const relative=path.relative(updates,next.exe)
+    const delta=next.version.split('.').map((value,index)=>Number(value)-Number(current.split('.')[index])).find(value=>value!==0)
+    if(delta>0&&relative&&!relative.startsWith('..')&&!path.isAbsolute(relative)&&existsSync(next.exe)){
+      const child=spawn(next.exe,[],{detached:true,stdio:'ignore'})
+      await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject)})
+      child.unref()
+      process.exit(0)
+    }
+  }catch{/* A missing or unreadable update can be ignored. */}
+}
 if(await ready()){
   if(!process.argv.includes('--check'))open()
 } else {
   const server=spawn(process.execPath,['server.js'],{
     cwd:new URL('./app/',import.meta.url),
-    env:{...process.env,HOSTNAME:'127.0.0.1',PORT:String(port),NEXT_TELEMETRY_DISABLED:'1'},
+    env:{...process.env,HOSTNAME:'127.0.0.1',PORT:String(port),NEXT_TELEMETRY_DISABLED:'1',ROLEFOLIO_PORTABLE:'1'},
     stdio:'inherit',windowsHide:true
   })
   try {
