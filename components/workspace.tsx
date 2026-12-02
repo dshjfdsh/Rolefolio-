@@ -23,10 +23,19 @@ export function Workspace(){
   const {versions,pool}=useWorkspace()
   useEffect(()=>{
     function sync(){const route=location.hash.slice(1);setPage(route.startsWith('settings-')?'settings':route||'home')}
+    function syncWorkspace(event:StorageEvent){
+      if(event.storageArea===localStorage&&(event.key===useWorkspace.persist.getOptions().name||event.key===null)){
+        void useWorkspace.persist.rehydrate()
+      }
+    }
     sync()
     window.addEventListener('hashchange',sync)
+    window.addEventListener('storage',syncWorkspace)
     Promise.resolve(useWorkspace.persist.rehydrate()).finally(()=>setReady(true))
-    return ()=>window.removeEventListener('hashchange',sync)
+    return ()=>{
+      window.removeEventListener('hashchange',sync)
+      window.removeEventListener('storage',syncWorkspace)
+    }
   },[])
   function go(id:string){
     location.hash=id
@@ -61,7 +70,7 @@ export function Workspace(){
            <article className="panel"><BriefcaseBusiness/><h2>按岗位选材</h2><p>填写岗位与目标企业，核对 AI 简报和条目后再保存。</p><button onClick={()=>go('target')}>进入企业定向</button></article>
            <article className="panel"><PanelsTopLeft/><h2>预览与投递</h2><p>在看板打开简历，调整版式、导出 PDF，并记录投递进度。</p><button onClick={()=>go('board')}>查看 {versions.length} 个版本</button></article>
          </div>
-       </div>:page==='pool'?<Pool next={()=>go('manual')}/>:page==='target'?<Targeting done={id=>go(id||'board')} onPool={()=>go('pool')}/>:version?<Editor v={version} back={()=>go('board')}/>:<Board key={page} open={go} startCreating={page==='manual'} onTarget={()=>go('target')}/>}
+       </div>:page==='pool'?<Pool next={()=>go('manual')}/>:page==='target'?<Targeting done={id=>go(id||'board')} onPool={()=>go('pool')}/>:version?<Editor key={version.id} v={version} back={()=>go('board')}/>:<Board key={page} open={go} startCreating={page==='manual'} onTarget={()=>go('target')} onPool={()=>go('pool')}/>}
     </main>
   </div>
 }

@@ -6,7 +6,8 @@ import {Button} from '@/components/ui/button'
 import {OptimizeItem,InterviewPrep} from './version-ai'
 import {useModelConfig} from '@/lib/ai/use-model-config'
 import {ResumePhoto} from './resume-photo'
-import {levels,resumeTemplates,type ResumeVersion} from '@/types'
+import {kinds,levels,resumeTemplates,type Entry,type ResumeVersion} from '@/types'
+import {isSample} from '@/store/samples'
 export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const {config}=useModelConfig()
 
@@ -14,6 +15,7 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const patch=(p:Partial<ResumeVersion>)=>updateVersion(v.id,p)
   const panel=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null)
   const [scale,zoom]=useState(1),[height,resize]=useState(1123),[over,warn]=useState(false)
+  const [category,setCategory]=useState('全部')
   useLayoutEffect(()=>{
     const node=paper.current,host=panel.current
     if(!node||!host)return
@@ -22,6 +24,20 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
     return ()=>observer.disconnect()
   },[])
   const selectedCount=v.entries.filter(entry=>entry.selected).length
+  const visible=v.entries.filter(entry=>category==='全部'||entry.kind===category)
+  function editEntry(id:string,change:Partial<Entry>){
+    const current=useWorkspace.getState().versions.find(version=>version.id===v.id)
+    const entry=current?.entries.find(item=>item.id===id)
+    if(!current||!entry)return
+    patch({
+      entries:current.entries.map(item=>item.id===id?{...item,...change}:item),
+      interviewQuestions:entry.selected||change.selected?[]:current.interviewQuestions
+    })
+  }
+  function selectVisible(selected:boolean){
+    const ids=new Set(visible.map(entry=>entry.id))
+    patch({entries:v.entries.map(entry=>ids.has(entry.id)?{...entry,selected}:entry),interviewQuestions:[]})
+  }
   function print(){const title=document.title;document.title=filename(v,pattern);window.addEventListener('afterprint',()=>{document.title=title},{once:true});window.print()}
   const range=(key:'size'|'spacing'|'margin',label:string,min:number,max:number,step:number)=><label>{label} · {v.layout[key]}<input type="range" min={min} max={max} step={step} value={v.layout[key]} onChange={e=>patch({layout:{...v.layout,[key]:Number(e.target.value)}})}/></label>
   return <><button className="screen" onClick={back}><ArrowLeft size={16}/>版本看板</button><header className="screen"><div><small>{company(v)}</small><h1>{v.role}</h1></div><Button onClick={print} disabled={!selectedCount}><Printer size={16}/>导出 PDF</Button></header><p className="screen mb-4">先检查预览，再点击「导出 PDF」。打印窗口中选择「另存为 PDF」、A4，并关闭页眉和页脚。更改会自动保存。</p><div className="editor"><div className="controls panel screen"><h2>版式与选材</h2><p role="status">已选 {selectedCount} / {v.entries.length} 条经历。{!selectedCount&&"勾选至少一条即可导出。"}</p><label>模板<select value={v.layout.template} onChange={e=>patch({layout:{...v.layout,template:e.target.value as ResumeVersion['layout']['template']}})}>{resumeTemplates.map(template=><option key={template}>{template}</option>)}</select></label>
@@ -33,6 +49,27 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   <a href="#settings-model" target="_blank" rel="noopener">前往模型设置</a>
 
   <InterviewPrep v={v} config={config}/>
-  {v.brief&&<details><summary>企业选才简报</summary><p style={{whiteSpace:"pre-wrap"}}>{v.brief}</p></details>}{v.entries.map((i,index)=>{const edit=(p:Partial<typeof i>)=>patch({interviewQuestions:(i.selected||p.selected)?[]:v.interviewQuestions,entries:v.entries.map((x,n)=>n===index?{...x,...p}:x)});return <details key={i.id}><summary>{i.title} <small>{i.selected?"已选":"暂略"}</small></summary>{i.aiSelected!==undefined&&<p>AI 建议{i.aiSelected?"入选":"暂略"} · {i.reason}</p>}<label><input type="checkbox" checked={i.selected} onChange={e=>edit({selected:e.target.checked})}/> 在简历中显示</label><label>标题<input value={i.title} onChange={e=>edit({title:e.target.value})}/></label><label>正文<textarea rows={4} value={i.body} onChange={e=>edit({body:e.target.value})}/></label><OptimizeItem key={JSON.stringify([i.title,i.body,v.polishLevel])} v={v} item={i} config={config} accept={body=>edit({sourceBody:i.sourceBody||i.body,body})}/></details>})}</div>
+  {v.brief&&<details><summary>企业选才简报</summary><p className="whitespace-pre-wrap">{v.brief}</p></details>}
+  {v.entries.length>0&&<section className="grid gap-2" aria-label="经历选材">
+    <h3 className="font-semibold">经历选材</h3>
+    {v.entries.some(isSample)&&<p>标有「示例」的经历是试用素材，投递前请移除或换成真实经历。</p>}
+    <label>筛选经历分类<select value={category} onChange={e=>setCategory(e.target.value)}>
+      {['全部',...kinds.filter(kind=>v.entries.some(entry=>entry.kind===kind))].map(kind=><option key={kind}>{kind}</option>)}
+    </select></label>
+    <div className="actions flex-wrap">
+      <button disabled={visible.every(entry=>entry.selected)} onClick={()=>selectVisible(true)}>全选当前列表</button>
+      <button disabled={visible.every(entry=>!entry.selected)} onClick={()=>selectVisible(false)}>取消当前列表</button>
+    </div>
+    {visible.map(entry=><div className="grid gap-1 rounded border border-emerald-100 p-2" key={entry.id}>
+      <label className="!flex items-start"><input type="checkbox" className="mt-1" checked={entry.selected} onChange={e=>editEntry(entry.id,{selected:e.target.checked})}/><span>{entry.title||'未命名经历'}{isSample(entry)&&<small> · 示例</small>}</span></label>
+      {entry.aiSelected!==undefined&&<small>AI 建议{entry.aiSelected?'入选':'暂略'}{entry.selected!==entry.aiSelected?' · 已手动覆盖':''} · {entry.reason}</small>}
+      <details>
+        <summary aria-label={'编辑正文：'+entry.title}>编辑正文</summary>
+        <label>标题<input value={entry.title} onChange={e=>editEntry(entry.id,{title:e.target.value})}/></label>
+        <label>正文<textarea rows={4} value={entry.body} onChange={e=>editEntry(entry.id,{body:e.target.value})}/></label>
+        <OptimizeItem key={JSON.stringify([entry.title,entry.body,v.polishLevel])} v={v} item={entry} config={config} accept={body=>editEntry(entry.id,{sourceBody:entry.sourceBody||entry.body,body})}/>
+      </details>
+    </div>)}
+  </section>}</div>
   <div className="preview"><div className="preview-label screen"><b>A4 预览</b><span role="status">{over?'内容超出一页，请调整选材或版式':'单页适配'}</span></div><div ref={panel} className="surface" style={{height:height*scale}}><div className="scaled" style={{transform:'scale('+scale+')'}}><Paper ref={paper} v={v}/></div></div></div></div></>
 }
