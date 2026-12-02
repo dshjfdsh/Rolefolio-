@@ -1,6 +1,6 @@
 {
   "name": "rolefolio",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "本地优先的中文定向简历工作台",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",

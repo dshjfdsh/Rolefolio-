@@ -6,16 +6,18 @@ import {Button} from '@/components/ui/button'
 import {OptimizeItem,InterviewPrep} from './version-ai'
 import {useModelConfig} from '@/lib/ai/use-model-config'
 import {ResumePhoto} from './resume-photo'
+import {VersionMaterials} from './version-materials'
 import {kinds,levels,resumeTemplates,type Entry,type ResumeVersion} from '@/types'
 import {isSample} from '@/store/samples'
 export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const {config}=useModelConfig()
 
-  const {updateVersion,pattern}=useWorkspace()
+  const {updateVersion,pattern,pool,replaceVersionEntry}=useWorkspace()
   const patch=(p:Partial<ResumeVersion>)=>updateVersion(v.id,p)
   const panel=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null)
   const [scale,zoom]=useState(1),[height,resize]=useState(1123),[over,warn]=useState(false)
   const [category,setCategory]=useState('全部')
+  const [notice,setNotice]=useState('')
   useLayoutEffect(()=>{
     const node=paper.current,host=panel.current
     if(!node||!host)return
@@ -25,6 +27,7 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   },[])
   const selectedCount=v.entries.filter(entry=>entry.selected).length
   const visible=v.entries.filter(entry=>category==='全部'||entry.kind===category)
+  const sourceById=new Map(pool.items.map(item=>[item.id,item]))
   function editEntry(id:string,change:Partial<Entry>){
     const current=useWorkspace.getState().versions.find(version=>version.id===v.id)
     const entry=current?.entries.find(item=>item.id===id)
@@ -50,9 +53,14 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
 
   <InterviewPrep v={v} config={config}/>
   {v.brief&&<details><summary>企业选才简报</summary><p className="whitespace-pre-wrap">{v.brief}</p></details>}
+  <VersionMaterials version={v} onAdded={count=>{
+    if(count)setCategory('全部')
+    setNotice(count?'已加入 '+count+' 条经历。':'当前版本没有新增经历。')
+  }}/>
+  {notice&&<p role="status">{notice}</p>}
   {v.entries.length>0&&<section className="grid gap-2" aria-label="经历选材">
     <h3 className="font-semibold">经历选材</h3>
-    {v.entries.some(isSample)&&<p>标有「示例」的经历是试用素材，投递前请移除或换成真实经历。</p>}
+    {v.entries.some(isSample)&&<p>标有「示例」的经历是试用素材，投递前请取消勾选。</p>}
     <label>筛选经历分类<select value={category} onChange={e=>setCategory(e.target.value)}>
       {['全部',...kinds.filter(kind=>v.entries.some(entry=>entry.kind===kind))].map(kind=><option key={kind}>{kind}</option>)}
     </select></label>
@@ -60,16 +68,32 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
       <button disabled={visible.every(entry=>entry.selected)} onClick={()=>selectVisible(true)}>全选当前列表</button>
       <button disabled={visible.every(entry=>!entry.selected)} onClick={()=>selectVisible(false)}>取消当前列表</button>
     </div>
-    {visible.map(entry=><div className="grid gap-1 rounded border border-emerald-100 p-2" key={entry.id}>
-      <label className="!flex items-start"><input type="checkbox" className="mt-1" checked={entry.selected} onChange={e=>editEntry(entry.id,{selected:e.target.checked})}/><span>{entry.title||'未命名经历'}{isSample(entry)&&<small> · 示例</small>}</span></label>
-      {entry.aiSelected!==undefined&&<small>AI 建议{entry.aiSelected?'入选':'暂略'}{entry.selected!==entry.aiSelected?' · 已手动覆盖':''} · {entry.reason}</small>}
-      <details>
-        <summary aria-label={'编辑正文：'+entry.title}>编辑正文</summary>
-        <label>标题<input value={entry.title} onChange={e=>editEntry(entry.id,{title:e.target.value})}/></label>
-        <label>正文<textarea rows={4} value={entry.body} onChange={e=>editEntry(entry.id,{body:e.target.value})}/></label>
-        <OptimizeItem key={JSON.stringify([entry.title,entry.body,v.polishLevel])} v={v} item={entry} config={config} accept={body=>editEntry(entry.id,{sourceBody:entry.sourceBody||entry.body,body})}/>
-      </details>
-    </div>)}
+    {visible.map(entry=>{
+      const source=sourceById.get(entry.id)
+      const canReplace=source&&(source.body!==entry.body||source.title!==entry.title||source.kind!==entry.kind)
+      return <div className="grid gap-1 rounded border border-emerald-100 p-2" key={entry.id}>
+        <label className="!flex items-start"><input type="checkbox" className="mt-1" checked={entry.selected} onChange={e=>editEntry(entry.id,{selected:e.target.checked})}/><span>{entry.title||'未命名经历'}{isSample(entry)&&<small> · 示例</small>}</span></label>
+        {entry.aiSelected!==undefined&&<small>AI 建议{entry.aiSelected?'入选':'暂略'}{entry.selected!==entry.aiSelected?' · 已手动覆盖':''} · {entry.reason}</small>}
+        <details>
+          <summary aria-label={'编辑正文：'+entry.title}>编辑正文</summary>
+          <label>标题<input value={entry.title} onChange={e=>editEntry(entry.id,{title:e.target.value})}/></label>
+          <label>正文<textarea rows={4} value={entry.body} onChange={e=>editEntry(entry.id,{body:e.target.value})}/></label>
+          {canReplace&&<details className="mt-2">
+            <summary>查看经历库原文</summary>
+            <p><strong>{source.title}</strong> <small>{source.kind}</small></p>
+            <p className="whitespace-pre-wrap">{source.body}</p>
+            <button onClick={()=>{
+              if(!confirm('将当前版本这条经历的标题、分类和正文替换为经历库内容？已有改写将被覆盖。'))return
+              if(replaceVersionEntry(v.id,entry.id)){
+                if(category!=='全部'&&category!==source.kind)setCategory('全部')
+                setNotice('已换用经历库原文。')
+              }else setNotice('经历库中的来源已不存在，请刷新后重试。')
+            }}>用这份原文替换</button>
+          </details>}
+          <OptimizeItem key={JSON.stringify([entry.title,entry.kind,entry.body,entry.sourceBody,v.polishLevel])} v={v} item={entry} config={config} accept={body=>editEntry(entry.id,{sourceBody:entry.sourceBody||entry.body,body})}/>
+        </details>
+      </div>
+    })}
   </section>}</div>
   <div className="preview"><div className="preview-label screen"><b>A4 预览</b><span role="status">{over?'内容超出一页，请调整选材或版式':'单页适配'}</span></div><div ref={panel} className="surface" style={{height:height*scale}}><div className="scaled" style={{transform:'scale('+scale+')'}}><Paper ref={paper} v={v}/></div></div></div></div></>
 }

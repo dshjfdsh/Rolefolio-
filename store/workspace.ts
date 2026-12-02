@@ -1,14 +1,17 @@
 import {isSample} from './samples'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { type Experience, type MasterPool, type Profile, type ResumeVersion } from '@/types'
+import { type Entry, type Experience, type MasterPool, type Profile, type ResumeVersion } from '@/types'
 
 const pool:MasterPool={profile:{name:'',contact:''},items:[]}
 const defaultPattern='{姓名}-{目标公司}-{岗位}'
 export const splitList=(input:string)=>Array.from(new Set(input.split(/[，,、\n]/).map(s=>s.trim()).filter(Boolean)))
+function snapshotEntry(item:Experience,reason:string):Entry{
+  return {...item,sourceBody:item.body,tags:[...item.tags],selected:true,reason}
+}
 export function snapshot(pool:MasterPool, role:string, companies:string[], groupName:string):ResumeVersion {
   return {id:crypto.randomUUID(),createdAt:new Date().toISOString(),profile:{...pool.profile},role,targetCompanies:companies,groupName,jd:'',brief:'',polishLevel:'标准专业',applicationStatus:'草稿',notes:'',interviewQuestions:[],
-    entries:pool.items.map(item=>({...item,sourceBody:item.body,tags:[...item.tags],selected:true,reason:'手动选材'})),
+    entries:pool.items.map(item=>snapshotEntry(item,'手动选材')),
     layout:{template:'经典单栏',size:10,spacing:1.5,margin:16,color:'#195c50'}}
 }
 export function copyVersion(version:ResumeVersion,role:string,companies:string[],groupName:string):ResumeVersion {
@@ -35,8 +38,10 @@ interface Workspace {
   addVersions:(versions:ResumeVersion[])=>void
   addVersion:(v:ResumeVersion)=>void; updateVersion:(id:string,patch:Partial<ResumeVersion>)=>void; setPattern:(pattern:string)=>void
   removeVersion:(id:string)=>void
+  addVersionEntries:(versionId:string,itemIds:ReadonlySet<string>)=>number
+  replaceVersionEntry:(versionId:string,itemId:string)=>boolean
 }
-export const useWorkspace=create<Workspace>()(persist(set=>({
+export const useWorkspace=create<Workspace>()(persist((set,get)=>({
   pool,versions:[],pattern:defaultPattern,
   setProfile:profile=>set(s=>({pool:{...s.pool,profile}})),
   saveItem:item=>set(s=>({pool:{...s.pool,items:s.pool.items.some(x=>x.id===item.id)?s.pool.items.map(x=>x.id===item.id?item:x):[item,...s.pool.items]}})),
@@ -49,6 +54,29 @@ export const useWorkspace=create<Workspace>()(persist(set=>({
   addVersion:v=>set(s=>({versions:[v,...s.versions]})),
   updateVersion:(id,patch)=>set(s=>({versions:s.versions.map(v=>v.id===id?{...v,...patch}:v)})),
   removeVersion:id=>set(s=>({versions:s.versions.filter(v=>v.id!==id)})),
+  addVersionEntries:(versionId,itemIds)=>{
+    const {pool,versions,updateVersion}=get()
+    const version=versions.find(v=>v.id===versionId)
+    if(!version)return 0
+    const existing=new Set(version.entries.map(entry=>entry.id))
+    const added=pool.items.filter(item=>itemIds.has(item.id)&&!existing.has(item.id))
+      .map(item=>snapshotEntry(item,'从经历库手动加入'))
+    if(added.length)updateVersion(versionId,{entries:[...version.entries,...added],interviewQuestions:[]})
+    return added.length
+  },
+  replaceVersionEntry:(versionId,itemId)=>{
+    const {pool,versions,updateVersion}=get()
+    const version=versions.find(v=>v.id===versionId)
+    const item=pool.items.find(i=>i.id===itemId)
+    const entry=version?.entries.find(i=>i.id===itemId)
+    if(!version||!item||!entry)return false
+    const replacement={...snapshotEntry(item,'已换用经历库原文'),selected:entry.selected}
+    updateVersion(versionId,{
+      entries:version.entries.map(i=>i.id===itemId?replacement:i),
+      interviewQuestions:entry.selected?[]:version.interviewQuestions
+    })
+    return true
+  },
   setPattern:pattern=>set({pattern})
 }),{name:'rolefolio-workspace',version:1,skipHydration:true,
   partialize:({pool,versions,pattern})=>({pool,versions,pattern}),
