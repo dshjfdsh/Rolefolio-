@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {ArrowLeft,Printer} from 'lucide-react'
+import {ArrowLeft,Check,Eye,Printer} from 'lucide-react'
 import {Paper} from '@/templates/paper'
 import {company,filename,useWorkspace} from '@/store/workspace'
 import {Button} from '@/components/ui/button'
@@ -7,7 +7,8 @@ import {OptimizeItem,InterviewPrep} from './version-ai'
 import {useModelConfig} from '@/lib/ai/use-model-config'
 import {ResumePhoto} from './resume-photo'
 import {VersionMaterials} from './version-materials'
-import {kinds,levels,resumeTemplates,type Entry,type ResumeVersion} from '@/types'
+import {TemplatePicker} from './template-picker'
+import {kinds,levels,type Entry,type ResumeVersion} from '@/types'
 import {isSample} from '@/store/samples'
 export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const {config}=useModelConfig()
@@ -15,6 +16,7 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   const {updateVersion,pattern,pool,replaceVersionEntry}=useWorkspace()
   const patch=(p:Partial<ResumeVersion>)=>updateVersion(v.id,p)
   const panel=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null)
+  const preview=useRef<HTMLElement>(null)
   const [scale,zoom]=useState(1),[height,resize]=useState(1123),[over,warn]=useState(false)
   const [category,setCategory]=useState('全部')
   const [notice,setNotice]=useState('')
@@ -43,7 +45,20 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
   }
   function print(){const title=document.title;document.title=filename(v,pattern);window.addEventListener('afterprint',()=>{document.title=title},{once:true});window.print()}
   const range=(key:'size'|'spacing'|'margin',label:string,min:number,max:number,step:number)=><label>{label} · {v.layout[key]}<input type="range" min={min} max={max} step={step} value={v.layout[key]} onChange={e=>patch({layout:{...v.layout,[key]:Number(e.target.value)}})}/></label>
-  return <><button className="screen" onClick={back}><ArrowLeft size={16}/>版本看板</button><header className="screen"><div><small>{company(v)}</small><h1>{v.role}</h1></div><Button onClick={print} disabled={!selectedCount}><Printer size={16}/>导出 PDF</Button></header><p className="screen mb-4">先检查预览，再点击「导出 PDF」。打印窗口中选择「另存为 PDF」、A4，并关闭页眉和页脚。更改会自动保存。</p><div className="editor"><div className="controls panel screen"><h2>版式与选材</h2><p role="status">已选 {selectedCount} / {v.entries.length} 条经历。{!selectedCount&&"勾选至少一条即可导出。"}</p><label>模板<select value={v.layout.template} onChange={e=>patch({layout:{...v.layout,template:e.target.value as ResumeVersion['layout']['template']}})}>{resumeTemplates.map(template=><option key={template}>{template}</option>)}</select></label>
+  return <>
+  <button className="editor-back screen" onClick={back}><ArrowLeft size={16}/>版本看板</button>
+  <header className="editor-header screen">
+    <div><small>{company(v)}</small><h1>{v.role}</h1></div>
+    <div className="actions">
+      <button className="preview-jump secondary-action" onClick={()=>preview.current?.scrollIntoView({block:'start'})}><Eye size={16}/>预览</button>
+      <Button onClick={print} disabled={!selectedCount}><Printer size={16}/>导出 PDF</Button>
+    </div>
+  </header>
+  <div className="editor">
+  <div className="controls panel screen">
+  <h2>版式与选材</h2>
+  <p role="status">已选 {selectedCount} / {v.entries.length} 条经历。{!selectedCount&&"勾选至少一条即可导出。"}</p>
+  <TemplatePicker value={v.layout.template} onChange={template=>patch({layout:{...v.layout,template}})}/>
   <details><summary>高级排版与文件名</summary>{range('size','字号（pt）',8,16,.5)}{range('spacing','行距',1,2,.1)}{range('margin','页边距（mm）',8,25,1)}
   <label>主题色<input type="color" value={v.layout.color} onChange={e=>patch({layout:{...v.layout,color:e.target.value}})}/></label>
   <a href="#settings-export" target="_blank" rel="noopener">修改 PDF 文件命名</a><p>{filename(v,pattern)}.pdf</p></details>
@@ -71,7 +86,7 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
     {visible.map(entry=>{
       const source=sourceById.get(entry.id)
       const canReplace=source&&(source.body!==entry.body||source.title!==entry.title||source.kind!==entry.kind)
-      return <div className="grid gap-1 rounded border border-emerald-100 p-2" key={entry.id}>
+      return <div className="editor-entry" key={entry.id}>
         <label className="!flex items-start"><input type="checkbox" className="mt-1" checked={entry.selected} onChange={e=>editEntry(entry.id,{selected:e.target.checked})}/><span>{entry.title||'未命名经历'}{isSample(entry)&&<small> · 示例</small>}</span></label>
         {entry.aiSelected!==undefined&&<small>AI 建议{entry.aiSelected?'入选':'暂略'}{entry.selected!==entry.aiSelected?' · 已手动覆盖':''} · {entry.reason}</small>}
         <details>
@@ -95,5 +110,16 @@ export function Editor({v,back}:{v:ResumeVersion;back:()=>void}){
       </div>
     })}
   </section>}</div>
-  <div className="preview"><div className="preview-label screen"><b>A4 预览</b><span role="status">{over?'内容超出一页，请调整选材或版式':'单页适配'}</span></div><div ref={panel} className="surface" style={{height:height*scale}}><div className="scaled" style={{transform:'scale('+scale+')'}}><Paper ref={paper} v={v}/></div></div></div></div></>
+  <section className="preview" ref={preview} aria-label="简历预览">
+    <div className="preview-toolbar screen">
+      <div className="preview-label"><b>A4 预览</b><span className={over?'page-fit overflow':'page-fit'} role="status">{over?'超出一页':<><Check size={14}/> 单页适配</>}</span></div>
+      <p>{over?'可缩小字号或减少条目，让内容回到一页。':'打印窗口请选择「另存为 PDF」、A4，并关闭页眉页脚。'}</p>
+    </div>
+    <div className="preview-stage">
+      <div ref={panel} className="surface" style={{height:height*scale}}>
+        <div className="scaled" style={{transform:'scale('+scale+')'}}><Paper ref={paper} v={v}/></div>
+      </div>
+    </div>
+  </section>
+  </div></>
 }

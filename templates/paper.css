@@ -1,0 +1,122 @@
+.paper {
+  --paper-accent: #195c50;
+  --paper-ink: color-mix(in srgb, var(--paper-accent) 38%, #14212b);
+  --paper-rule: color-mix(in srgb, var(--paper-accent) 27%, #d8dce2);
+  --paper-tint: color-mix(in srgb, var(--paper-accent) 8%, #fff);
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  color: #222832;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 18px #30213c29;
+}
+@supports (color: oklch(from white .47 c h)) {
+  .paper { --paper-ink: oklch(from var(--paper-accent) min(l, .47) min(c, .15) h); }
+}
+.paper .paper-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25em;
+  padding-bottom: .8em;
+  border-bottom: 2px solid var(--paper-ink);
+  break-inside: avoid;
+}
+.paper .paper-head > div { min-width: 0; }
+.paper .paper-head h2 {
+  color: var(--paper-ink);
+  font-size: 2.6em;
+  font-weight: 750;
+  line-height: 1.12;
+  margin: 0 0 .14em;
+}
+.paper .paper-role { font-size: 1.12em; color: #333c47; }
+.workspace .paper p { color: inherit; line-height: inherit; white-space: pre-wrap; }
+.workspace .paper .paper-contact { color: #4e5965; margin-top: .25em; }
+.paper-photo { width: 24mm; height: 32mm; object-fit: cover; flex: none; display: block; }
+.paper .resume-section { margin-top: .96em; }
+.paper .resume-section h3 {
+  color: var(--paper-ink);
+  border-bottom: 1px solid var(--paper-rule);
+  margin-bottom: .32em;
+  font-size: 1.15em;
+  font-weight: 750;
+  break-after: avoid;
+}
+.paper .resume-item h4 { font-size: 1em; font-weight: 700; break-after: avoid; }
+.paper .resume-item + .resume-item { margin-top: .46em; }
+.paper .resume-item { break-inside: avoid; }
+.paper p { orphans: 2; widows: 2; }
+
+.paper .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1.35em;
+  margin-top: .8em;
+}
+.paper .columns .resume-section:first-child { margin-top: 0; }
+.paper .paper-side { background: var(--paper-tint); padding: .65em .8em .75em; }
+.paper .columns > div:not(.paper-side) { padding-top: .65em; }
+.paper-template-1 .paper-head { border-bottom-width: 1px; }
+
+.paper-template-2 .paper-head { border-bottom: 1px solid #d8dce2; }
+.paper-template-2 .paper-head h2,.paper-template-2 .resume-section h3 { color: #222832; }
+.paper-template-2 .resume-section h3 { border: 0; margin-bottom: .16em; }
+.paper-template-2 .resume-section { margin-top: 1.03em; }
+
+.paper-template-3 .resume-section h3 {
+  background: var(--paper-tint);
+  border: 0;
+  border-left: .28em solid var(--paper-ink);
+  padding: .12em .55em;
+}
+.paper-template-3 .resume-item { padding-inline: .55em; }
+
+.paper-template-4 .paper-head { border-bottom: 3px double var(--paper-rule); }
+.paper-template-4 .paper-head:not(:has(.paper-photo)) { justify-content: center; text-align: center; }
+.paper-template-4 .paper-head h2,.paper-template-4 .resume-section h3 {
+  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+}
+.paper-template-4 .resume-section h3 { border-bottom: 1px solid var(--paper-ink); }
+
+.paper-template-5 .paper-head {
+  background: var(--paper-tint);
+  border: 0;
+  border-left: .36em solid var(--paper-ink);
+  padding: .8em 1.05em;
+}
+.paper-template-5 .resume-section h3 { border-bottom-width: 0; }
+.paper-template-5 .resume-section h3::after {
+  content: "";
+  display: block;
+  width: 2.5em;
+  margin-top: .16em;
+  border-top: 2px solid var(--paper-ink);
+}
+
+@page { size: A4; margin: 0; }
+@media print {
+  html,body,.workspace,.workspace main,.editor,.preview,.preview-stage,.surface,.scaled {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: white !important;
+  }
+  .workspace .screen { display: none !important; }
+  .paper {
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+}
